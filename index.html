@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clustering Intuition Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a calm night bench where the interactives do the talking
+   IDEA a sorting tray: a point's shape is what it really is, its colour is the bin an algorithm put it in
+   PICTURE three live benches: trays of specimens, a merge plot beside its growing dendrogram, a k-means field with Voronoi regions
+   COLOUR plum-black ground, white ink; clusters in rose, sky, butter, lilac, teal, coral
+   TYPE Inter Tight 300 for titles, Inter for text
+   LAYOUT laptop: short guide column left, bench right; phone: title, bench, then the try-this steps */
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#24162b;--deep:#1f1226;--line:#433149;--ink:#f7eef6;--mute:#c2b2c7;--rose:#ff8fa3;--sky:#8fd3ff;--butter:#ffd97a;--lilac:#c3a6ff}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:300;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px);max-width:18em}
+h2{font-size:clamp(28px,3.4vw,40px);max-width:22em}
+h3{font-size:21px;font-weight:500;margin-bottom:8px}
+p{max-width:68ch;margin:0 0 14px}
+a{color:var(--sky)}
+b,strong{font-weight:600}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{font-size:18px;color:var(--mute);margin-top:16px}
+.lede b{color:var(--ink)}
+.fig{position:relative;min-height:340px}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero-fig{min-height:280px;margin-top:22px;border-radius:16px;background:var(--deep)}
+.hp{transition:fill .7s ease}
+nav.toc{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-block:1px solid var(--line);padding:8px max(5vw,16px)}
+nav.toc .wrap{display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:20px;border:1px solid var(--line);font-size:15px}
+nav.toc a:hover{border-color:var(--mute)}
+section.band{border-top:1px solid var(--line)}
+.lab{display:grid;gap:28px;margin-top:28px;grid-template-columns:minmax(0,1fr);grid-template-areas:"bench" "guide"}
+.guide{grid-area:guide}
+.bench{grid-area:bench;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(12px,2vw,20px);display:grid;gap:16px;align-content:start;align-self:start}
+@media(min-width:980px){.lab{grid-template-columns:minmax(0,330px) minmax(0,1fr);grid-template-areas:"guide bench"}.guide{position:sticky;top:76px;align-self:start}}
+.guide h3{color:var(--rose)}
+ol.try{margin:0;padding-left:1.4em;display:grid;gap:10px;font-size:15.5px}
+ol.try li::marker{color:var(--rose);font-weight:600}
+.algo{margin:0 0 14px;padding-left:1.4em;display:grid;gap:6px}
+.say{background:#33213b;border-radius:12px;padding:12px 14px;margin:0;max-width:none;font-size:15.5px;min-height:3.2em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn,select{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:#33213b;color:var(--ink);cursor:pointer}
+select{font-size:16px;padding-right:10px}
+.btn:hover,select:hover{border-color:var(--mute)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.go{background:var(--rose);color:#2a0d16;border-color:var(--rose);font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+.lbl{font-size:14px;color:var(--mute);margin-right:4px}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+input[type=range]{accent-color:var(--rose);height:44px;flex:1 1 160px}
+.trays{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.tray{border:1.5px solid var(--c);border-radius:12px;padding:8px 10px;background:color-mix(in srgb,var(--c) 9%,transparent);min-height:112px;display:flex;flex-direction:column}
+.tray h4{margin:0 0 4px;font:600 14px Inter,sans-serif;color:var(--c)}
+.tray .pts{display:flex;flex-wrap:wrap;gap:2px;flex:1}
+.tray small{color:var(--mute);font-size:13px;line-height:1.35}
+.pt{width:40px;height:40px;border:0;background:none;padding:2px;cursor:pointer;border-radius:8px}
+.pt:hover{background:#ffffff18}
+.pt svg{width:100%;height:100%;display:block}
+.metrics{display:grid;gap:6px}
+.meter{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.4em;gap:10px;align-items:center}
+.bar{height:12px;background:#ffffff14;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c);transition:width .35s}
+.val{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.sums{font-size:14px;color:var(--mute);display:grid;gap:2px}
+.sums p{margin:0;max-width:none}
+.two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+caption{text-align:left;font-size:14px;color:var(--mute);padding-bottom:6px}
+.scroll{overflow-x:auto}
+.concepts{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));margin-top:34px}
+.concept{background:var(--panel);border-radius:14px;padding:18px}
+.concept p{font-size:15.5px}
+.f{font-family:"Inter Tight",Inter,sans-serif;font-size:17px;background:#ffffff0c;padding:10px 12px;border-radius:8px;overflow-x:auto;white-space:nowrap;margin:8px 0 12px}
+.cmp{margin-top:34px}
+.cmp h3{margin-bottom:12px}
+.figs{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:720px){.figs{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.figs .fig{background:var(--deep);border-radius:12px;min-height:320px}
+.figcap{font-size:14px;color:var(--mute);margin:6px 2px 0}
+.hit{touch-action:none;cursor:grab}
+svg text{font-family:Inter,sans-serif;font-size:14px;paint-order:stroke;stroke:var(--deep);stroke-width:4px;stroke-linejoin:round}
+.km .fig{background:var(--deep);border-radius:12px;min-height:380px;cursor:crosshair}
+.km .costfig{min-height:140px;background:var(--deep);border-radius:12px;cursor:default}
+.strip{position:relative;height:28px;background:#ffffff0c;border-radius:14px}
+.strip span{position:absolute;top:8px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--c);opacity:.75}
+.trials td{vertical-align:middle}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);font-weight:600;text-align:left;flex:0 0 7.5em}.meter{grid-template-columns:7.5em minmax(0,1fr) 3.2em}}
+@media(prefers-reduced-motion:reduce){.hp,.bar i{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <h1>Clustering, learned by moving the points yourself</h1>
+    <p class="lede">Three hands-on benches. Grade a clustering against the truth, watch hierarchical clustering build its tree one merge at a time, then step through k-means until it settles. One rule holds in every figure: a point's <b>shape</b> is what it really is, and its <b>colour</b> is the cluster an algorithm put it in.</p>
+    <div class="fig hero-fig"><svg id="hero" role="img" aria-label="Three coloured clusters of shapes; one circle has been grouped with the triangles"></svg></div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections"><div class="wrap">
+  <a href="#evaluate">Judging a clustering</a>
+  <a href="#hac">Hierarchical agglomerative</a>
+  <a href="#kmeans">K-means, k-means++ and k-medoids</a>
+</div></nav>
+
+<!-- ============ EVALUATION ============ -->
+<section class="band" id="evaluate"><div class="wrap">
+  <h2>Judging a clustering: purity, Rand index and mutual information</h2>
+  <p class="lede">A clustering algorithm never sees labels. But when you hold true classes for a test set you can grade its output with <b>external measures</b>, which compare the clusters Ω = {ω<sub>1</sub> … ω<sub>K</sub>} against the classes C = {c<sub>1</sub> … c<sub>J</sub>}. The trays below start with the textbook example from Manning, Raghavan and Schütze: 17 points, three classes, three clusters.</p>
+
+  <div class="lab">
+    <aside class="guide">
+      <h3>Try this</h3>
+      <ol class="try">
+        <li>Read the starting scores: purity 0.71, Rand index 0.68, NMI 0.36. Each tray has a few misfiled shapes.</li>
+        <li>Click the lone circle in cluster 1. It moves to cluster 2, which is mostly circles. Purity rises to 0.76 because cluster 2's majority grows from 4 to 5.</li>
+        <li>Press <b>Perfect</b>. Every measure reads 1.00.</li>
+        <li>Press <b>Every point alone</b>. Purity is also 1.00, because a tray of one is trivially pure. Rand index matches the textbook score, since most pairs are different-class pairs that stay apart. NMI and adjusted Rand drop: they see that 17 clusters explain nothing.</li>
+        <li>Press <b>One big cluster</b>. Purity falls to the largest class share (8/17), NMI and adjusted Rand fall to 0.</li>
+        <li>Press <b>Random</b> a few times. Rand index stays around 0.55 while adjusted Rand hovers near 0. That gap is chance agreement.</li>
+      </ol>
+    </aside>
+
+    <div class="bench">
+      <div class="row">
+        <span class="lbl">Start from</span>
+        <button class="btn" data-ev="textbook">Textbook</button>
+        <button class="btn" data-ev="perfect">Perfect</button>
+        <button class="btn" data-ev="alone">Every point alone</button>
+        <button class="btn" data-ev="one">One big cluster</button>
+        <button class="btn" data-ev="shuffle">Random</button>
+      </div>
+      <div class="row">
+        <span class="lbl">Clusters</span>
+        <button class="btn" id="evLess" aria-label="Remove a cluster">−</button>
+        <strong id="evK" style="min-width:2ch;text-align:center">3</strong>
+        <button class="btn" id="evMore" aria-label="Add a cluster">+</button>
+        <span class="lbl">Click any shape to move it to the next cluster.</span>
+      </div>
+      <div class="trays" id="trays"></div>
+      <p class="say" id="evSay" aria-live="polite"></p>
+      <div class="metrics" id="metrics"></div>
+      <div class="sums" id="sums"></div>
+      <div class="two">
+        <div class="scroll"><table id="pairs"></table></div>
+        <div class="scroll"><table id="cont"></table></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="concepts">
+    <article class="concept">
+      <h3>Purity</h3>
+      <div class="f">purity = (1/N) Σ<sub>k</sub> max<sub>j</sub> |ω<sub>k</sub> ∩ c<sub>j</sub>|</div>
+      <p>Each cluster votes for its majority class, and purity is the share of points that agree with their cluster's vote. It reads like accuracy and is easy to explain.</p>
+      <p>Its blind spot: it only looks inside each cluster, never at how a class is scattered across clusters. More clusters can only help, so N singletons score a perfect 1.</p>
+    </article>
+    <article class="concept">
+      <h3>Rand index</h3>
+      <div class="f">RI = (TP + TN) / (TP + FP + FN + TN)</div>
+      <p>Look at all N(N−1)/2 pairs of points. A pair is a true positive if it shares both class and cluster, a true negative if it shares neither. RI is accuracy over pairs, so it punishes both wrongly merging (FP) and wrongly splitting (FN).</p>
+      <p>Its blind spot: with several classes most pairs are true negatives, so even random clusterings score high. The <b>adjusted Rand index</b> subtracts what chance would give: 0 for random, 1 for perfect, below 0 for worse than chance.</p>
+    </article>
+    <article class="concept">
+      <h3>Normalized mutual information</h3>
+      <div class="f">I(Ω;C) = Σ<sub>k,j</sub> P(ω<sub>k</sub>∩c<sub>j</sub>) log [P(ω<sub>k</sub>∩c<sub>j</sub>) / P(ω<sub>k</sub>)P(c<sub>j</sub>)]</div>
+      <div class="f">NMI = I(Ω;C) / ([H(Ω) + H(C)] / 2)</div>
+      <p>Mutual information asks how much knowing a point's cluster reduces your uncertainty about its class. Alone it has purity's flaw: singletons reach the maximum, H(C).</p>
+      <p>Dividing by the entropies fixes that. H(Ω) grows as you add clusters, so splitting everything apart costs you. NMI runs from 0 (cluster tells you nothing) to 1 (perfect match).</p>
+    </article>
+  </div>
+
+  <div class="cmp">
+    <h3>Compare and contrast</h3>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th></th><th>Purity</th><th>Rand index</th><th>NMI</th></tr></thead>
+      <tbody>
+        <tr><td>Unit it counts</td><td data-l="Purity">Points</td><td data-l="Rand index">Pairs of points</td><td data-l="NMI">Information, in bits or nats</td></tr>
+        <tr><td>Question it asks</td><td data-l="Purity">Is each cluster dominated by one class?</td><td data-l="Rand index">Are pairs together or apart as they should be?</td><td data-l="NMI">Does the cluster predict the class?</td></tr>
+        <tr><td>Punishes splitting a class</td><td data-l="Purity">No</td><td data-l="Rand index">Yes, through FN</td><td data-l="NMI">Yes, through H(Ω)</td></tr>
+        <tr><td>Punishes merging classes</td><td data-l="Purity">Yes</td><td data-l="Rand index">Yes, through FP</td><td data-l="NMI">Yes, lower I</td></tr>
+        <tr><td>Score for N singletons</td><td data-l="Purity">1, its worst failure</td><td data-l="Rand index">Often high (TN dominate)</td><td data-l="NMI">Clearly reduced</td></tr>
+        <tr><td>Corrected for chance</td><td data-l="Purity">No</td><td data-l="Rand index">No; use adjusted Rand</td><td data-l="NMI">No; adjusted MI exists</td></tr>
+        <tr><td>Use it when</td><td data-l="Purity">K is fixed and you want a plain-language number</td><td data-l="Rand index">Pair decisions matter, as in deduplication</td><td data-l="NMI">Comparing runs with different K</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</div></section>
+
+<!-- ============ HAC ============ -->
+<section class="band" id="hac"><div class="wrap">
+  <h2>Hierarchical agglomerative clustering: merge the closest two, repeat</h2>
+  <p class="lede">HAC builds a whole hierarchy from the bottom up. It never asks for k in advance. It records every merge and the distance where it happened, and the <b>dendrogram</b> lets you choose k afterwards by cutting the tree at a height.</p>
+
+  <div class="lab">
+    <aside class="guide">
+      <h3>The algorithm</h3>
+      <ol class="algo">
+        <li>Make each of the N points its own cluster and compute all pairwise distances.</li>
+        <li>Find the two clusters with the smallest <b>linkage</b> distance.</li>
+        <li>Merge them and record the merge height.</li>
+        <li>Update the distances from the new cluster to the others.</li>
+        <li>Repeat until one cluster remains: exactly N−1 merges.</li>
+      </ol>
+      <p style="font-size:15px;color:var(--mute)">Done naively that is O(N³) time; with a priority queue O(N² log N). The N×N distance matrix makes memory O(N²), which limits HAC to modest N.</p>
+      <h3>Try this</h3>
+      <ol class="try">
+        <li>On <b>Three groups</b>, press <b>Merge next pair</b> a few times. The two ringed clusters merge next; the dashed line is the distance the linkage measured.</li>
+        <li>Merge all, then click the dendrogram at different heights. A tall stretch with no merges is a natural place to cut.</li>
+        <li>Pick <b>Bridge</b> with single link and merge all. The trail of points chains both groups together long before the end. Switch to complete link and watch it split the bridge instead.</li>
+        <li>Pick <b>Two strips</b>. Single link keeps each long strip whole; complete link cuts across them into compact chunks.</li>
+        <li>Drag any point and the whole tree rebuilds live.</li>
+      </ol>
+    </aside>
+
+    <div class="bench">
+      <div class="row">
+        <span class="lbl">Linkage</span>
+        <span class="seg" id="hacLink">
+          <button class="btn" data-l="single" aria-pressed="true">Single</button>
+          <button class="btn" data-l="complete" aria-pressed="false">Complete</button>
+          <button class="btn" data-l="average" aria-pressed="false">Average</button>
+        </span>
+        <label class="lbl" for="hacData">Data</label>
+        <select id="hacData"><option value="groups">Three groups</option><option value="bridge">Bridge</option><option value="strips">Two strips</option></select>
+      </div>
+      <div class="figs">
+        <div><div class="fig"><svg id="hacPlot" role="img" aria-label="Points and current clusters"></svg></div><p class="figcap">Points (drag them). Ringed: the pair about to merge.</p></div>
+        <div><div class="fig"><svg id="hacDen" role="img" aria-label="Dendrogram"></svg></div><p class="figcap">Dendrogram. Click it to cut at that height.</p></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="hacBack">Undo merge</button>
+        <button class="btn go" id="hacStep">Merge next pair</button>
+        <button class="btn" id="hacAll">Merge all</button>
+        <button class="btn" id="hacReset">Reset</button>
+        <input type="range" id="hacSlider" min="0" max="12" value="0" aria-label="Merges done">
+      </div>
+      <p class="say" id="hacSay" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="concepts">
+    <article class="concept">
+      <h3>Single link</h3>
+      <div class="f">d(A,B) = min<sub>a∈A, b∈B</sub> d(a,b)</div>
+      <p>Clusters are as close as their two nearest members. It follows long, curved or chain-like shapes, and is equivalent to building a minimum spanning tree. The cost is <b>chaining</b>: a thin trail of noise can glue two distinct groups together.</p>
+    </article>
+    <article class="concept">
+      <h3>Complete link</h3>
+      <div class="f">d(A,B) = max<sub>a∈A, b∈B</sub> d(a,b)</div>
+      <p>Clusters are as close as their two farthest members, so a merge is judged by the diameter it would create. It prefers compact, similar-sized clusters but will cut a long or large cluster in pieces, and one outlier inflates a cluster's diameter.</p>
+    </article>
+    <article class="concept">
+      <h3>Average link</h3>
+      <div class="f">d(A,B) = (1 / |A||B|) Σ<sub>a∈A</sub> Σ<sub>b∈B</sub> d(a,b)</div>
+      <p>Clusters are as close as the mean of every cross pair (also called UPGMA). Every member gets a vote, so it is less fooled by one bridging point or one outlier. It sits between the other two and is a common default.</p>
+    </article>
+  </div>
+
+  <div class="cmp">
+    <h3>Single, complete and average link side by side</h3>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th></th><th>Single</th><th>Complete</th><th>Average</th></tr></thead>
+      <tbody>
+        <tr><td>Measures</td><td data-l="Single">Closest pair</td><td data-l="Complete">Farthest pair</td><td data-l="Average">Mean of all pairs</td></tr>
+        <tr><td>Shapes it finds</td><td data-l="Single">Elongated, non-convex, chains</td><td data-l="Complete">Compact, round, similar diameter</td><td data-l="Average">Moderately compact</td></tr>
+        <tr><td>Typical failure</td><td data-l="Single">Chaining through noise</td><td data-l="Complete">Splits big or long clusters</td><td data-l="Average">Milder versions of both</td></tr>
+        <tr><td>Outliers</td><td data-l="Single">Left as late singletons</td><td data-l="Complete">Distort merges a lot</td><td data-l="Average">Diluted by the mean</td></tr>
+        <tr><td>Dendrogram</td><td data-l="Single">Low, straggly, unbalanced</td><td data-l="Complete">Tall, balanced</td><td data-l="Average">In between</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</div></section>
+
+<!-- ============ K-MEANS ============ -->
+<section class="band km" id="kmeans"><div class="wrap">
+  <h2>K-means: assign, update, repeat</h2>
+  <p class="lede">K-means fixes k in advance and looks for k centres that minimize the within-cluster sum of squares, <b>SSE = Σ<sub>k</sub> Σ<sub>x∈ω<sub>k</sub></sub> ‖x − μ<sub>k</sub>‖²</b>. It alternates two steps that can each only lower SSE, so it always converges, but only to a local minimum that depends on where the centres start.</p>
+
+  <div class="lab">
+    <aside class="guide">
+      <h3>The algorithm (Lloyd's)</h3>
+      <ol class="algo">
+        <li>Place k initial centres.</li>
+        <li><b>Assign</b> each point to its nearest centre.</li>
+        <li><b>Update</b> each centre to the mean of its points.</li>
+        <li>Repeat 2 and 3 until no point changes cluster.</li>
+      </ol>
+      <p style="font-size:15px;color:var(--mute)">Each iteration costs O(N·k·d). The boundaries between clusters are straight lines (a Voronoi diagram), which is why k-means wants round, similarly sized clusters.</p>
+      <h3>Try this</h3>
+      <ol class="try">
+        <li>With Random seeding, press <b>Step</b> slowly. Steps alternate assign and update, and the cost chart only goes down.</li>
+        <li>Press <b>New random start</b> several times on Four blobs. Sometimes two centres share one blob while another centre straddles two: a local minimum.</li>
+        <li>Switch to <b>k-means++</b> and step through the seeding. Halo size is each point's chance of becoming the next centre.</li>
+        <li>Press <b>Compare 40 starts</b> to see how much more often ++ lands on the best answer.</li>
+        <li>Pick <b>Blobs with outliers</b>, run with Mean, then with Medoid. The mean is dragged toward the outliers; the medoid stays inside its blob.</li>
+        <li>Pick <b>Two moons</b>. No start finds the crescents, because straight boundaries can't trace them. Single-link HAC can.</li>
+        <li>Click the field to add points anywhere.</li>
+      </ol>
+    </aside>
+
+    <div class="bench">
+      <div class="row">
+        <label class="lbl" for="kmData">Data</label>
+        <select id="kmData"><option value="four">Four blobs</option><option value="uneven">Uneven sizes</option><option value="outliers">Blobs with outliers</option><option value="moons">Two moons</option></select>
+        <label class="lbl" for="kmK">k = <strong id="kmKv">4</strong></label>
+        <input type="range" id="kmK" min="2" max="6" value="4">
+      </div>
+      <div class="row">
+        <span class="lbl">Seeding</span>
+        <span class="seg" id="kmInit"><button class="btn" data-v="random" aria-pressed="true">Random</button><button class="btn" data-v="pp" aria-pressed="false">k-means++</button></span>
+        <span class="lbl">Centre</span>
+        <span class="seg" id="kmCtr"><button class="btn" data-v="mean" aria-pressed="true">Mean</button><button class="btn" data-v="medoid" aria-pressed="false">Medoid</button></span>
+      </div>
+      <div class="fig"><canvas id="kmCv" aria-label="K-means field: points, centres and their regions"></canvas></div>
+      <div class="row">
+        <button class="btn go" id="kmStep">Step</button>
+        <button class="btn" id="kmRun">Run to convergence</button>
+        <button class="btn" id="kmNew">New random start</button>
+      </div>
+      <p class="say" id="kmSay" aria-live="polite"></p>
+      <div>
+        <p class="figcap" id="kmCostCap" style="margin-bottom:6px">Cost after each step. Filled dots follow an assign step, open dots an update step.</p>
+        <div class="fig costfig"><svg id="kmCost" role="img" aria-label="Cost per step"></svg></div>
+      </div>
+      <div>
+        <div class="row" style="margin-bottom:8px"><button class="btn" id="kmTrials">Compare 40 starts</button><span class="lbl">Runs plain k-means from 40 random and 40 k-means++ starts on this data and k.</span></div>
+        <div id="kmTrialOut"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="concepts">
+    <article class="concept">
+      <h3>K-means</h3>
+      <p>The centre is the <b>mean</b> of its cluster, which is exactly the point that minimizes squared distances. Fast and simple. Weak spots: k must be chosen, results depend on the start, outliers pull means because errors are squared, and it only works with Euclidean-style averages.</p>
+    </article>
+    <article class="concept">
+      <h3>K-means++</h3>
+      <p>Changes only the <b>start</b>. Pick the first centre at random; pick each next centre with probability proportional to D(x)², its squared distance to the nearest centre chosen so far. Seeds spread out, so runs converge in fewer steps and land on better minima. Arthur and Vassilvitskii (2007) proved the expected cost is within O(log k) of optimal.</p>
+    </article>
+    <article class="concept">
+      <h3>K-medoids</h3>
+      <p>Changes the <b>centre</b>: each one must be an actual data point, the member with the smallest total distance to the rest of its cluster. It minimizes plain distances rather than squares, so outliers pull less, and it works with any dissimilarity matrix. The price is O(n²) per cluster to find a medoid; the classic PAM algorithm also tries swapping each medoid with each non-medoid. This bench uses the simpler alternating version.</p>
+    </article>
+  </div>
+
+  <div class="cmp">
+    <h3>K-means, k-means++ and k-medoids</h3>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th></th><th>K-means</th><th>K-means++</th><th>K-medoids</th></tr></thead>
+      <tbody>
+        <tr><td>What changes</td><td data-l="K-means">Baseline</td><td data-l="K-means++">Seeding only</td><td data-l="K-medoids">What a centre is</td></tr>
+        <tr><td>Centre</td><td data-l="K-means">Mean, may sit between points</td><td data-l="K-means++">Mean</td><td data-l="K-medoids">A real data point</td></tr>
+        <tr><td>Objective</td><td data-l="K-means">Sum of squared distances</td><td data-l="K-means++">Sum of squared distances</td><td data-l="K-medoids">Sum of distances (any metric)</td></tr>
+        <tr><td>Seeding</td><td data-l="K-means">Uniform random</td><td data-l="K-means++">D² weighted, spread out</td><td data-l="K-medoids">Random, ++ style, or PAM BUILD</td></tr>
+        <tr><td>Outliers</td><td data-l="K-means">Pull centres</td><td data-l="K-means++">Pull centres, may even be picked as seeds</td><td data-l="K-medoids">Robust</td></tr>
+        <tr><td>Cost per iteration</td><td data-l="K-means">O(N·k·d)</td><td data-l="K-means++">Same, plus O(N·k) seeding</td><td data-l="K-medoids">Up to O(N²) per pass</td></tr>
+        <tr><td>Interpretable centre</td><td data-l="K-means">Not always</td><td data-l="K-means++">Not always</td><td data-l="K-medoids">Yes: a real example</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p>Evaluation example adapted from Manning, Raghavan and Schütze, <i>Introduction to Information Retrieval</i>, chapter 16. Natural logarithms are used for mutual information. All other data is generated in the page.</p>
+</div></footer>
+
+<script>
+{
+const PAL=['#ff8fa3','#8fd3ff','#ffd97a','#c3a6ff','#7fe0cc','#ff9f6b'];
+const GREY='#a896ad';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+const fmt=(v,d=2)=>(Math.round(v*10**d)/10**d).toFixed(d);
+const sgn=v=>(v>0?'+':v<0?'−':'±')+fmt(Math.abs(v));
+function rng(seed){let s=seed>>>0||1;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+const CLS=['triangle','circle','diamond'];
+const PLUR=['triangles','circles','diamonds'];
+function shape(c,x,y,r,fill,cls=''){
+  const a=cls?` class="${cls}"`:'';
+  if(c===0)return `<polygon${a} points="${x},${y-r} ${x+r*.95},${y+r*.78} ${x-r*.95},${y+r*.78}" fill="${fill}"/>`;
+  if(c===1)return `<circle${a} cx="${x}" cy="${y}" r="${r*.82}" fill="${fill}"/>`;
+  return `<polygon${a} points="${x},${y-r} ${x+r},${y} ${x},${y+r} ${x-r},${y}" fill="${fill}"/>`;
+}
+function hull(P){
+  if(P.length<3)return P;
+  const p=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lo=[],up=[];
+  for(const q of p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}
+  for(const q of p.slice().reverse()){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}
+  up.pop();lo.pop();return lo.concat(up);
+}
+
+/* ---------- hero ---------- */
+let heroOn=RM;
+function drawHero(){
+  const s=$('hero'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const r=rng(7),cx=[.2,.5,.8],cy=[.52,.46,.55],rx=Math.min(.14*W,170),ry=.34*H;
+  let out='';
+  cx.forEach((c,g)=>{out+=`<ellipse cx="${c*W}" cy="${cy[g]*H}" rx="${rx}" ry="${ry}" fill="${PAL[g]}" fill-opacity=".1" stroke="${PAL[g]}" stroke-opacity=".55" stroke-width="1.5"/>`;
+    out+=`<text x="${c*W}" y="${cy[g]*H+ry+20}" text-anchor="middle" fill="${PAL[g]}">Cluster ${g+1}</text>`});
+  let n=0,mis=null;
+  cx.forEach((c,g)=>{for(let i=0;i<9;i++){const a=r()*Math.PI*2,d=Math.sqrt(r())*.78,x=c*W+d*rx*Math.cos(a),y=cy[g]*H+d*ry*Math.sin(a);
+    let cl=g;if(g===0&&i===3){cl=1;mis=[x,y]}if(g===2&&i===5)cl=0;
+    out+=`<g style="transition-delay:${RM?0:n*35}ms">${shape(cl,+x.toFixed(1),+y.toFixed(1),11,heroOn?PAL[g]:GREY,'hp')}</g>`;n++}});
+  if(mis&&W>=560){const tx=cx[0]*W-rx+4,ty=24;out+=`<line x1="${mis[0]}" y1="${mis[1]-12}" x2="${mis[0]}" y2="${ty+8}" stroke="#f7eef6" stroke-opacity=".6"/><text x="${tx}" y="${ty}" fill="#f7eef6">A circle filed with the triangles</text>`}
+  s.innerHTML=out;
+  s.querySelectorAll('.hp').forEach(e=>e.style.transitionDelay=e.parentNode.style.transitionDelay);
+}
+const heroRO=new ResizeObserver(drawHero);heroRO.observe($('hero'));
+if(!RM)setTimeout(()=>{heroOn=true;const s=$('hero');const groups=[...s.querySelectorAll('.hp')];groups.forEach((e,i)=>e.setAttribute('fill',PAL[Math.floor(i/9)]))},500);
+
+/* ---------- evaluation ---------- */
+const EV={lab:[0,0,0,0,0,1, 0,1,1,1,1,2, 0,0,2,2,2],asg:[],K:3,prev:null,focus:-1};
+const N=EV.lab.length;
+const EP={
+  textbook:()=>({K:3,asg:[0,0,0,0,0,0,1,1,1,1,1,1,2,2,2,2,2]}),
+  perfect:()=>({K:3,asg:EV.lab.map(c=>[0,1,2][c])}),
+  one:()=>({K:1,asg:EV.lab.map(()=>0)}),
+  alone:()=>({K:N,asg:EV.lab.map((_,i)=>i)}),
+  shuffle:()=>{const r=rng(Date.now()&0xffffff);return{K:3,asg:EV.lab.map(()=>Math.floor(r()*3))}}
+};
+// "perfect" should put triangles in cluster 1, circles in 2, diamonds in 3
+function metrics(lab,asg,K){
+  const J=3,n=[...Array(K)].map(()=>Array(J).fill(0));
+  lab.forEach((c,i)=>n[asg[i]][c]++);
+  const nk=n.map(r=>r.reduce((a,b)=>a+b,0)),cj=[0,1,2].map(j=>n.reduce((a,r)=>a+r[j],0));
+  const c2=x=>x*(x-1)/2;
+  const maj=n.map(r=>Math.max(...r)),pur=maj.reduce((a,b)=>a+b,0)/N;
+  const sClu=nk.reduce((a,x)=>a+c2(x),0),sCls=cj.reduce((a,x)=>a+c2(x),0);
+  const TP=n.flat().reduce((a,x)=>a+c2(x),0),FP=sClu-TP,FN=sCls-TP,all=c2(N),TN=all-TP-FP-FN;
+  const RI=(TP+TN)/all,ex=sClu*sCls/all,mx=(sClu+sCls)/2,ARI=Math.abs(mx-ex)<1e-12?1:(TP-ex)/(mx-ex);
+  let I=0,HO=0,HC=0;
+  n.forEach((r,k)=>r.forEach((x,j)=>{if(x)I+=x/N*Math.log(N*x/(nk[k]*cj[j]))}));
+  nk.forEach(x=>{if(x)HO-=x/N*Math.log(x/N)});cj.forEach(x=>{if(x)HC-=x/N*Math.log(x/N)});
+  const NMI=HO+HC===0?1:I/((HO+HC)/2);
+  return{n,nk,cj,maj,pur,TP,FP,FN,TN,all,RI,ARI,I,HO,HC,NMI};
+}
+function setEval(p){EV.K=p.K;EV.asg=p.asg;EV.prev=null;renderEval()}
+function renderEval(){
+  const K=EV.K,m=metrics(EV.lab,EV.asg,K);
+  $('evK').textContent=K;$('evLess').disabled=K<=1;$('evMore').disabled=K>=N;
+  let t='';
+  for(let k=0;k<K;k++){
+    const idx=EV.asg.map((a,i)=>a===k?i:-1).filter(i=>i>=0),col=PAL[k%6],nxt=(k+1)%K+1;
+    const btns=idx.map(i=>`<button class="pt" data-i="${i}" aria-label="${CLS[EV.lab[i]]} in cluster ${k+1}; move to cluster ${nxt}"><svg viewBox="-12 -12 24 24" aria-hidden="true">${shape(EV.lab[i],0,0,9.5,col)}</svg></button>`).join('');
+    const j=m.n[k].indexOf(m.maj[k]);
+    const note=idx.length?`${m.maj[k]} of ${idx.length} are ${PLUR[j]}`:'Empty';
+    t+=`<div class="tray" style="--c:${col}"><h4>Cluster ${k+1}</h4><div class="pts">${btns}</div><small>${note}</small></div>`;
+  }
+  $('trays').innerHTML=t;
+  if(EV.focus>=0){const b=$('trays').querySelector(`[data-i="${EV.focus}"]`);if(b)b.focus();EV.focus=-1}
+  const rows=[['Purity',m.pur,PAL[0]],['Rand index',m.RI,PAL[1]],['Adjusted Rand',m.ARI,PAL[3]],['NMI',m.NMI,PAL[2]]];
+  $('metrics').innerHTML=rows.map(([l,v,c])=>`<div class="meter" style="--c:${c}"><span>${l}</span><span class="bar"><i style="width:${Math.max(0,Math.min(1,v))*100}%"></i></span><span class="val">${fmt(v)}</span></div>`).join('');
+  const majS=K<=6?`(${m.maj.join(' + ')})`:`(majority counts summed: ${m.maj.reduce((a,b)=>a+b,0)})`;
+  $('sums').innerHTML=`<p>Purity = ${majS} / ${N} = ${fmt(m.pur)}</p><p>Rand index = (TP + TN) / pairs = (${m.TP} + ${m.TN}) / ${m.all} = ${fmt(m.RI)}</p><p>NMI = I / ((H(Ω) + H(C)) / 2) = ${fmt(m.I,3)} / ((${fmt(m.HO,3)} + ${fmt(m.HC,3)}) / 2) = ${fmt(m.NMI)}</p>`;
+  $('pairs').innerHTML=`<caption>All ${m.all} pairs of points</caption><thead><tr><th></th><th class="n">Same class</th><th class="n">Different class</th></tr></thead><tbody><tr><th>Same cluster</th><td class="n">TP ${m.TP}</td><td class="n">FP ${m.FP}</td></tr><tr><th>Different cluster</th><td class="n">FN ${m.FN}</td><td class="n">TN ${m.TN}</td></tr></tbody>`;
+  if(K<=8){$('cont').innerHTML=`<caption>Contingency table: clusters by class</caption><thead><tr><th></th>${PLUR.map(p=>`<th class="n">${p[0].toUpperCase()+p.slice(1)}</th>`).join('')}</tr></thead><tbody>${m.n.map((r,k)=>`<tr><th style="color:${PAL[k%6]}">Cluster ${k+1}</th>${r.map(x=>`<td class="n">${x}</td>`).join('')}</tr>`).join('')}</tbody>`}
+  else $('cont').innerHTML=`<caption>Contingency table hidden: ${K} clusters would make ${K} rows, nearly all with a single point.</caption>`;
+  const nonEmpty=m.nk.filter(x=>x).length;
+  const perfect=m.n.every(r=>r.filter(x=>x).length<=1)&&[0,1,2].every(j=>m.n.filter(r=>r[j]).length===1);
+  let say;
+  if(perfect)say='Perfect agreement: each cluster holds exactly one class and each class sits in one cluster, so every measure reads 1.00.';
+  else if(nonEmpty===N)say=`Every point is alone. Purity is a flawless 1.00 and Rand index is ${fmt(m.RI)}, the same as the textbook clustering, because the ${m.TN} different-class pairs all stay apart. NMI falls to ${fmt(m.NMI)} since H(Ω) is now huge, and adjusted Rand reads ${fmt(m.ARI)}: no better than chance.`;
+  else if(nonEmpty===1)say=`One cluster holds everything. Purity becomes the largest class share, ${Math.max(...m.cj)}/${N} = ${fmt(m.pur)}. Rand index only gets credit for the ${m.TP} same-class pairs. Knowing the cluster tells you nothing about the class, so NMI is ${fmt(m.NMI)}.`;
+  else if(EV.prev){const p=EV.prev;say=`That move changed purity by ${sgn(m.pur-p.pur)}, Rand index by ${sgn(m.RI-p.RI)} and NMI by ${sgn(m.NMI-p.NMI)}.`;
+    if(Math.abs(m.pur-p.pur)<1e-9&&Math.abs(m.NMI-p.NMI)>1e-9)say+=' Purity didn\'t budge because no tray\'s majority count changed, yet the pair and information measures noticed.';}
+  else say='Click a shape to move it to the next cluster and watch which numbers react.';
+  $('evSay').textContent=say;
+  EV.m=m;
+}
+$('trays').addEventListener('click',e=>{const b=e.target.closest('.pt');if(!b)return;const i=+b.dataset.i;EV.prev=EV.m;EV.asg[i]=(EV.asg[i]+1)%EV.K;EV.focus=i;renderEval()});
+document.querySelectorAll('[data-ev]').forEach(b=>b.addEventListener('click',()=>setEval(EP[b.dataset.ev]())));
+$('evMore').addEventListener('click',()=>{if(EV.K<N){EV.K++;EV.prev=null;renderEval()}});
+$('evLess').addEventListener('click',()=>{if(EV.K>1){EV.K--;EV.asg=EV.asg.map(a=>a>=EV.K?EV.K-1:a);EV.prev=null;renderEval()}});
+setEval(EP.textbook());
+
+/* ---------- HAC ---------- */
+const DYH=.7;
+const HPRE={
+  groups:[[.1,.2],[.2,.1],[.17,.32],[.28,.22],[.7,.14],[.82,.22],[.73,.32],[.88,.1],[.45,.74],[.56,.84],[.5,.62],[.37,.86],[.62,.7]],
+  bridge:[[.06,.4],[.14,.28],[.2,.5],[.08,.62],[.16,.7],[.3,.51],[.4,.48],[.5,.52],[.6,.49],[.7,.51],[.82,.36],[.92,.3],[.94,.56],[.8,.66],[.88,.47]],
+  strips:(()=>{const a=[],r=rng(3);for(let i=0;i<11;i++){a.push([.06+i*.085,.25+(r()-.5)*.04]);a.push([.1+i*.085,.68+(r()-.5)*.04])}return a})()
+};
+const HA={pts:[],link:'single',s:0,ms:[],order:[],preset:'groups'};
+const LNAME={single:'closest pair of points',complete:'farthest pair of points',average:'average of every cross pair'};
+function linkD(A,B,P,L){
+  let best=L==='single'?Infinity:-Infinity,pi=-1,pj=-1,sum=0;
+  for(const a of A)for(const b of B){const d=Math.hypot(P[a][0]-P[b][0],P[a][1]-P[b][1]);sum+=d;if(L==='single'?d<best:d>best){best=d;pi=a;pj=b}}
+  return L==='average'?{d:sum/(A.length*B.length),pi,pj}:{d:best,pi,pj};
+}
+function buildHAC(){
+  const P=HA.pts,n=P.length;let cl=P.map((_,i)=>({id:i,m:[i]})),nid=n;const ms=[];
+  while(cl.length>1){
+    let best=null;
+    for(let a=0;a<cl.length;a++)for(let b=a+1;b<cl.length;b++){const r=linkD(cl[a].m,cl[b].m,P,HA.link);if(!best||r.d<best.d-1e-12)best={...r,a,b}}
+    const A=cl[best.a],B=cl[best.b],nc={id:nid++,m:A.m.concat(B.m)};
+    ms.push({A:A.id,B:B.id,am:A.m,bm:B.m,d:best.d,pi:best.pi,pj:best.pj,id:nc.id,m:nc.m});
+    cl=cl.filter((_,i)=>i!==best.a&&i!==best.b);cl.push(nc);
+  }
+  HA.ms=ms;const kids={};ms.forEach(m=>kids[m.id]=[m.A,m.B]);
+  const order=[];const walk=id=>{if(id<n)order.push(id);else{walk(kids[id][0]);walk(kids[id][1])}};
+  walk(ms.length?ms[ms.length-1].id:0);HA.order=order;
+  if(HA.s>ms.length)HA.s=ms.length;
+}
+function clustersAt(s){
+  const n=HA.pts.length,live=new Map();for(let i=0;i<n;i++)live.set(i,[i]);
+  for(let t=0;t<s;t++){const m=HA.ms[t];live.delete(m.A);live.delete(m.B);live.set(m.id,m.m)}
+  const pos=new Map(HA.order.map((p,i)=>[p,i]));
+  const multi=[...live.values()].filter(m=>m.length>1).sort((a,b)=>Math.min(...a.map(p=>pos.get(p)))-Math.min(...b.map(p=>pos.get(p))));
+  const col=Array(n).fill(GREY);multi.forEach((m,i)=>m.forEach(p=>col[p]=PAL[i%6]));
+  return{live:[...live.values()],multi,col};
+}
+function drawPlot(){
+  const s=$('hacPlot'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const p=22,sc=Math.min(W-2*p,(H-2*p)/DYH),ox=(W-sc)/2,oy=(H-sc*DYH)/2;
+  const X=x=>ox+x*sc,Y=y=>oy+y*sc;HA.inv=(a,b)=>[(a-ox)/sc,(b-oy)/sc];
+  const P=HA.pts,{multi,col}=clustersAt(HA.s);let o='';
+  multi.forEach((m,i)=>{const h=hull(m.map(q=>[X(P[q][0]),Y(P[q][1])]));const c=PAL[i%6];
+    o+=`<path d="M${h.map(q=>q.map(v=>v.toFixed(1)).join(',')).join('L')}Z" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-opacity=".16" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/>`});
+  const m=HA.ms[HA.s];
+  if(m){
+    if(HA.link==='average'){
+      for(const a of m.am)for(const b of m.bm)o+=`<line x1="${X(P[a][0])}" y1="${Y(P[a][1])}" x2="${X(P[b][0])}" y2="${Y(P[b][1])}" stroke="#f7eef6" stroke-opacity=".22"/>`;
+      const ca=m.am.reduce((s,q)=>[s[0]+P[q][0]/m.am.length,s[1]+P[q][1]/m.am.length],[0,0]),cb=m.bm.reduce((s,q)=>[s[0]+P[q][0]/m.bm.length,s[1]+P[q][1]/m.bm.length],[0,0]);
+      o+=`<text x="${X((ca[0]+cb[0])/2)}" y="${Y((ca[1]+cb[1])/2)-10}" text-anchor="middle" fill="#f7eef6">mean ${fmt(m.d,3)}</text>`;
+    }else{
+      const a=P[m.pi],b=P[m.pj];
+      o+=`<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="#f7eef6" stroke-width="2" stroke-dasharray="5 4"/>`;
+      o+=`<text x="${X((a[0]+b[0])/2)}" y="${Y((a[1]+b[1])/2)-10}" text-anchor="middle" fill="#f7eef6">${HA.link==='single'?'min':'max'} ${fmt(m.d,3)}</text>`;
+    }
+    m.am.concat(m.bm).forEach(q=>o+=`<circle cx="${X(P[q][0])}" cy="${Y(P[q][1])}" r="11" fill="none" stroke="#f7eef6" stroke-width="2"/>`);
+  }
+  P.forEach((q,i)=>o+=`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="7" fill="${col[i]}" stroke="#1f1226" stroke-width="2"/><circle class="hit" data-i="${i}" cx="${X(q[0])}" cy="${Y(q[1])}" r="18" fill="transparent"/>`);
+  s.innerHTML=o;
+}
+function drawDen(){
+  const s=$('hacDen'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const n=HA.pts.length,ms=HA.ms,l=44,r=14,t=26,b=22,maxd=ms[ms.length-1].d||1;
+  const xl=i=>l+(i+.5)*(W-l-r)/n,y=h=>t+(1-h/maxd)*(H-t-b);HA.denInv=py=>(1-(py-t)/(H-t-b))*maxd;
+  const pos={};HA.order.forEach((p,i)=>pos[p]={x:xl(i),h:0});
+  const {col}=clustersAt(HA.s);let o='';
+  [0,.5,1].forEach(f=>o+=`<line x1="${l}" x2="${W-r}" y1="${y(f*maxd)}" y2="${y(f*maxd)}" stroke="#433149"/><text x="${l-6}" y="${y(f*maxd)+5}" text-anchor="end" fill="#c2b2c7">${fmt(f*maxd)}</text>`);
+  ms.forEach((m,i)=>{const a=pos[m.A],c=pos[m.B];pos[m.id]={x:(a.x+c.x)/2,h:m.d};
+    const st=i<HA.s?'stroke="#f7eef6" stroke-width="1.8"':i===HA.s?'stroke="#ff8fa3" stroke-width="3.5"':'stroke="#c2b2c7" stroke-opacity=".35" stroke-dasharray="3 4"';
+    o+=`<path d="M${a.x},${y(a.h)}V${y(m.d)}H${c.x}V${y(c.h)}" fill="none" ${st}/>`});
+  HA.order.forEach((p,i)=>o+=`<circle cx="${xl(i)}" cy="${y(0)}" r="4.5" fill="${col[p]}"/>`);
+  if(HA.s<ms.length){const h=HA.s===0?ms[0].d/2:(ms[HA.s-1].d+ms[HA.s].d)/2,yy=y(h);
+    o+=`<line x1="${l}" x2="${W-r}" y1="${yy}" y2="${yy}" stroke="#8fd3ff" stroke-width="2" stroke-dasharray="7 5"/><text x="${W-r}" y="${Math.max(16,yy-8)}" text-anchor="end" fill="#8fd3ff">cut: ${n-HA.s} clusters</text>`}
+  s.innerHTML=o;
+}
+function hacSay(){
+  const n=HA.pts.length,s=HA.s,ms=HA.ms;let t='';
+  if(s<ms.length){const m=ms[s];
+    t=(s===0?'Every point starts as its own cluster. ':'')+`Merge ${s+1} of ${n-1}: the ringed ${m.am.length}-point and ${m.bm.length}-point clusters are closest under ${HA.link} link (${LNAME[HA.link]}), at ${fmt(m.d,3)}. ${n-s} clusters right now.`;
+    if(n-s<=4&&n-s>1){const sz=clustersAt(s).live.map(c=>c.length).sort((a,b)=>b-a);t+=` Current cluster sizes: ${sz.join(', ')}.`}
+  }else t=`All ${n} points are one cluster after ${n-1} merges. Click the dendrogram or use the slider to cut it. A tall stretch with no merges marks the most natural number of clusters.`;
+  $('hacSay').textContent=t;
+}
+function hacUpdate(){const sl=$('hacSlider');sl.max=HA.ms.length;sl.value=HA.s;$('hacBack').disabled=HA.s===0;$('hacStep').disabled=$('hacAll').disabled=HA.s>=HA.ms.length;drawPlot();drawDen();hacSay()}
+function hacLoad(){HA.pts=HPRE[HA.preset].map(q=>[q[0],q[1]*DYH]);HA.s=0;buildHAC();hacUpdate()}
+$('hacLink').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;HA.link=b.dataset.l;$('hacLink').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));buildHAC();hacUpdate()});
+$('hacData').addEventListener('change',e=>{HA.preset=e.target.value;hacLoad()});
+$('hacStep').addEventListener('click',()=>{if(HA.s<HA.ms.length){HA.s++;hacUpdate()}});
+$('hacBack').addEventListener('click',()=>{if(HA.s>0){HA.s--;hacUpdate()}});
+$('hacAll').addEventListener('click',()=>{HA.s=HA.ms.length;hacUpdate()});
+$('hacReset').addEventListener('click',hacLoad);
+$('hacSlider').addEventListener('input',e=>{HA.s=+e.target.value;hacUpdate()});
+$('hacDen').addEventListener('click',e=>{const r=$('hacDen').getBoundingClientRect(),h=HA.denInv(e.clientY-r.top);HA.s=Math.min(HA.ms.length,HA.ms.filter(m=>m.d<=h).length);hacUpdate()});
+const hp=$('hacPlot');let drag=-1;
+hp.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-i]');if(!t)return;drag=+t.dataset.i;hp.setPointerCapture(e.pointerId);e.preventDefault()});
+hp.addEventListener('pointermove',e=>{if(drag<0)return;const r=hp.getBoundingClientRect(),[x,y]=HA.inv(e.clientX-r.left,e.clientY-r.top);HA.pts[drag]=[Math.min(1,Math.max(0,x)),Math.min(DYH,Math.max(0,y))];buildHAC();hacUpdate()});
+const endDrag=()=>{drag=-1};hp.addEventListener('pointerup',endDrag);hp.addEventListener('pointercancel',endDrag);
+const hacRO=new ResizeObserver(()=>{drawPlot();drawDen()});hacRO.observe($('hacPlot'));hacRO.observe($('hacDen'));
+hacLoad();
+
+/* ---------- K-means ---------- */
+const DY=.62;
+function blob(r,out,cx,cy,sd,n){for(let i=0;i<n;i++)out.push([Math.min(.99,Math.max(.01,cx+gauss(r)*sd)),Math.min(DY-.01,Math.max(.01,cy+gauss(r)*sd))])}
+const KPRE={
+  four:{k:4,make:r=>{const o=[];[[.2,.16],[.72,.14],[.26,.47],[.78,.46]].forEach(c=>blob(r,o,c[0],c[1],.055,45));return o}},
+  uneven:{k:3,make:r=>{const o=[];blob(r,o,.33,.31,.11,120);blob(r,o,.83,.13,.03,25);blob(r,o,.83,.48,.03,25);return o}},
+  outliers:{k:3,make:r=>{const o=[];[[.18,.2],[.5,.45],[.8,.18]].forEach(c=>blob(r,o,c[0],c[1],.045,40));for(let i=0;i<10;i++)o.push([.9+r()*.08,.5+r()*.09]);return o}},
+  moons:{k:2,make:r=>{const o=[];for(let i=0;i<80;i++){const t=Math.PI*i/79;o.push([.1+(Math.cos(t)+1)*.27+gauss(r)*.015,.08+(1-Math.sin(t))*.33+gauss(r)*.015]);o.push([.1+(2-Math.cos(t))*.27+gauss(r)*.015,.08+(1-(.5-Math.sin(t)))*.33+gauss(r)*.015])}return o}}
+};
+const KM={pts:[],k:4,init:'random',ctr:'mean',C:[],trail:[],asg:null,phase:'assign',iter:0,hist:[],w:null,seed:11,timer:0,changed:0};
+const d2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2;
+function nearest(p,C){let bi=0,bd=Infinity;for(let i=0;i<C.length;i++){const d=d2(p,C[i]);if(d<bd){bd=d;bi=i}}return[bi,bd]}
+function pick(w,r){const t=w.reduce((a,b)=>a+b,0)*r();let acc=0;for(let i=0;i<w.length;i++){acc+=w[i];if(acc>=t)return i}return w.length-1}
+function cost(){return KM.pts.reduce((s,p,i)=>{const d=d2(p,KM.C[KM.asg[i]]);return s+(KM.ctr==='mean'?d:Math.sqrt(d))},0)}
+function kmStart(){
+  kmStop();const r=rng(KM.seed);KM.r=r;KM.asg=null;KM.hist=[];KM.iter=0;KM.w=null;const n=KM.pts.length;
+  if(KM.init==='random'){const s=new Set();while(s.size<Math.min(KM.k,n))s.add(Math.floor(r()*n));KM.C=[...s].map(i=>KM.pts[i].slice());KM.phase='assign'}
+  else{KM.C=[KM.pts[Math.floor(r()*n)].slice()];if(KM.k>1){KM.phase='seed';KM.w=KM.pts.map(p=>nearest(p,KM.C)[1])}else KM.phase='assign'}
+  KM.trail=KM.C.map(c=>[c.slice()]);kmDraw();
+}
+function centreOf(idx){
+  if(KM.ctr==='mean')return[idx.reduce((s,i)=>s+KM.pts[i][0],0)/idx.length,idx.reduce((s,i)=>s+KM.pts[i][1],0)/idx.length];
+  let best=idx[0],bs=Infinity;
+  for(const a of idx){let s=0;for(const b of idx)s+=Math.sqrt(d2(KM.pts[a],KM.pts[b]));if(s<bs){bs=s;best=a}}
+  return KM.pts[best].slice();
+}
+function kmStep(){
+  if(KM.phase==='seed'){const i=pick(KM.w,KM.r);KM.C.push(KM.pts[i].slice());KM.trail.push([KM.pts[i].slice()]);
+    if(KM.C.length>=KM.k){KM.phase='assign';KM.w=null}else KM.w=KM.pts.map(p=>nearest(p,KM.C)[1])}
+  else if(KM.phase==='assign'){const a=KM.pts.map(p=>nearest(p,KM.C)[0]);KM.changed=KM.asg?a.filter((v,i)=>v!==KM.asg[i]).length:a.length;
+    const first=!KM.asg;KM.asg=a;KM.iter++;KM.hist.push({v:cost(),t:'a'});KM.phase=(first||KM.changed)?'update':'done'}
+  else if(KM.phase==='update'){for(let k=0;k<KM.C.length;k++){const idx=[];KM.asg.forEach((a,i)=>{if(a===k)idx.push(i)});if(!idx.length)continue;KM.C[k]=centreOf(idx);KM.trail[k].push(KM.C[k].slice())}
+    KM.hist.push({v:cost(),t:'u'});KM.phase='assign'}
+  kmDraw();
+}
+function kmStop(){clearInterval(KM.timer);KM.timer=0;$('kmRun').textContent='Run to convergence'}
+function kmRun(){
+  if(KM.timer){kmStop();return}
+  if(RM){let g=0;while(KM.phase!=='done'&&g++<400)kmStep();return}
+  KM.timer=setInterval(()=>{kmStep();if(KM.phase==='done')kmStop()},300);$('kmRun').textContent='Pause';
+}
+function kmDraw(){
+  const cv=$('kmCv'),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
+  const dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const p=16,sc=Math.min(W-2*p,(H-2*p)/DY),ox=(W-sc)/2,oy=(H-sc*DY)/2,X=x=>ox+x*sc,Y=y=>oy+y*sc;KM.inv=(a,b)=>[(a-ox)/sc,(b-oy)/sc];
+  if(KM.C.length&&KM.phase!=='seed'){const st=6;for(let yy=0;yy<H;yy+=st)for(let xx=0;xx<W;xx+=st){const[k]=nearest(KM.inv(xx+st/2,yy+st/2),KM.C);g.fillStyle=PAL[k%6]+'1c';g.fillRect(xx,yy,st,st)}}
+  if(KM.w){const mx=Math.max(...KM.w)||1;g.fillStyle='rgba(255,143,163,.24)';KM.pts.forEach((q,i)=>{g.beginPath();g.arc(X(q[0]),Y(q[1]),2+17*Math.sqrt(KM.w[i]/mx),0,7);g.fill()})}
+  KM.pts.forEach((q,i)=>{g.fillStyle=KM.asg?PAL[KM.asg[i]%6]:GREY;g.beginPath();g.arc(X(q[0]),Y(q[1]),3.4,0,7);g.fill()});
+  g.lineWidth=1.6;g.strokeStyle='rgba(247,238,246,.55)';
+  KM.trail.forEach(tr=>{if(tr.length<2)return;g.beginPath();tr.forEach((c,i)=>i?g.lineTo(X(c[0]),Y(c[1])):g.moveTo(X(c[0]),Y(c[1])));g.stroke()});
+  KM.C.forEach((c,k)=>{const x=X(c[0]),y=Y(c[1]);g.fillStyle=PAL[k%6];g.strokeStyle='#1a0f1f';g.lineWidth=3;
+    if(KM.ctr==='medoid'){g.beginPath();g.rect(x-9,y-9,18,18);g.fill();g.stroke();g.strokeStyle='#f7eef6';g.lineWidth=2;g.strokeRect(x-13,y-13,26,26)}
+    else{g.beginPath();g.arc(x,y,10,0,7);g.fill();g.stroke();g.beginPath();g.moveTo(x-5,y);g.lineTo(x+5,y);g.moveTo(x,y-5);g.lineTo(x,y+5);g.stroke()}});
+  kmSay();kmCost();
+}
+function kmSay(){
+  const name=KM.ctr==='mean'?'SSE':'sum of distances';let t;
+  if(KM.phase==='seed')t=`k-means++ seeding: ${KM.C.length} of ${KM.k} centres placed. Halo size shows each point's chance of becoming the next centre, proportional to D(x)², its squared distance to the nearest centre so far. Points far from every centre are the likeliest picks.`;
+  else if(KM.phase==='assign'&&!KM.asg)t=`${KM.k} centres placed${KM.init==='random'?' at randomly chosen points':' by k-means++'}. The shaded regions show which centre is nearest everywhere (a Voronoi diagram). Next, the assignment step gives each point the colour of its region.`;
+  else if(KM.phase==='assign')t=`Iteration ${KM.iter}: centres moved and ${name} dropped to ${fmt(KM.hist[KM.hist.length-1].v,3)}. The regions shifted with them. Next, reassign points to their nearest centre.`;
+  else if(KM.phase==='update')t=`Iteration ${KM.iter}: ${KM.changed} point${KM.changed===1?'':'s'} took a new colour. Next, the update step moves each centre to ${KM.ctr==='mean'?'the mean of its points':'its medoid, the member with the smallest total distance to the others'}.`;
+  else t=`Converged after ${KM.iter} assignment steps: no point changed cluster, so another update would change nothing. Final ${name}: ${fmt(KM.hist[KM.hist.length-1].v,3)}. Press New random start to see if a different start lands lower.`;
+  $('kmSay').textContent=t;$('kmStep').disabled=KM.phase==='done';$('kmRun').disabled=KM.phase==='done';
+}
+function kmCost(){
+  const s=$('kmCost'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const h=KM.hist;if(!h.length){s.innerHTML=`<text x="14" y="${H/2+5}" fill="#c2b2c7">The cost appears after the first assignment step.</text>`;return}
+  const l=14,r=110,t=16,b=16,vs=h.map(d=>d.v),mn=Math.min(...vs),mx=Math.max(...vs),rg=mx-mn||1;
+  const X=i=>l+(h.length===1?0:i*(W-l-r)/(h.length-1)),Y=v=>t+(1-(v-mn)/rg)*(H-t-b);
+  let o=`<polyline points="${h.map((d,i)=>X(i)+','+Y(d.v)).join(' ')}" fill="none" stroke="#ff8fa3" stroke-width="2"/>`;
+  h.forEach((d,i)=>o+=`<circle cx="${X(i)}" cy="${Y(d.v)}" r="4" fill="${d.t==='a'?'#ff8fa3':'#1f1226'}" stroke="#ff8fa3" stroke-width="2"/>`);
+  const last=h[h.length-1];o+=`<text x="${X(h.length-1)+10}" y="${Y(last.v)+5}" fill="#f7eef6">${fmt(last.v,3)}</text>`;
+  s.innerHTML=o;$('kmCostCap').textContent=`${KM.ctr==='mean'?'SSE':'Sum of distances'} after each step. Filled dots follow an assign step, open dots an update step.`;
+}
+function lloyd(init,seed){
+  const P=KM.pts,n=P.length,r=rng(seed);let C;
+  if(init==='random'){const s=new Set();while(s.size<Math.min(KM.k,n))s.add(Math.floor(r()*n));C=[...s].map(i=>P[i].slice())}
+  else{C=[P[Math.floor(r()*n)].slice()];while(C.length<KM.k){const w=P.map(p=>nearest(p,C)[1]);C.push(P[pick(w,r)].slice())}}
+  let a=null,it=0;
+  while(it<100){const na=P.map(p=>nearest(p,C)[0]);it++;if(a&&na.every((v,i)=>v===a[i]))break;a=na;
+    for(let k=0;k<C.length;k++){let sx=0,sy=0,c=0;a.forEach((v,i)=>{if(v===k){sx+=P[i][0];sy+=P[i][1];c++}});if(c)C[k]=[sx/c,sy/c]}}
+  return{sse:P.reduce((s,p,i)=>s+d2(p,C[a[i]]),0),it};
+}
+function kmTrials(){
+  const res={random:[],pp:[]};for(let i=0;i<40;i++){res.random.push(lloyd('random',1000+i*7));res.pp.push(lloyd('pp',5000+i*13))}
+  const all=[...res.random,...res.pp].map(r=>r.sse),best=Math.min(...all),worst=Math.max(...all),rg=worst-best||1;
+  const row=(lab,arr,c)=>{const ss=arr.map(r=>r.sse),hit=ss.filter(v=>v<=best*1.01).length,mean=ss.reduce((a,b)=>a+b,0)/ss.length,its=arr.reduce((a,r)=>a+r.it,0)/arr.length;
+    return{hit,html:`<tr><th>${lab}</th><td style="min-width:140px"><div class="strip" style="--c:${c}">${ss.map(v=>`<span style="left:calc(6px + ${((v-best)/rg)*100}% - ${((v-best)/rg)*12}px)"></span>`).join('')}</div></td><td class="n">${hit} / 40</td><td class="n">${fmt(mean,3)}</td><td class="n">${fmt(its,1)}</td></tr>`}};
+  const a=row('Random',res.random,PAL[1]),b=row('k-means++',res.pp,PAL[0]);
+  $('kmTrialOut').innerHTML=`<div class="scroll"><table class="trials"><thead><tr><th>Seeding</th><th>Final SSE of each run (left is better)</th><th class="n">Near best</th><th class="n">Mean SSE</th><th class="n">Avg. iterations</th></tr></thead><tbody>${a.html}${b.html}</tbody></table></div><p class="figcap">Best SSE found: ${fmt(best,3)}. "Near best" counts runs within 1% of it. k-means++ reached it in ${b.hit} of 40 runs, random seeding in ${a.hit}.</p>`;
+}
+function kmLoad(){const pr=KPRE[$('kmData').value];KM.pts=pr.make(rng(21));KM.k=pr.k;$('kmK').value=pr.k;$('kmKv').textContent=pr.k;$('kmTrialOut').innerHTML='';kmStart()}
+function seg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;KM[key]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));kmStart()})}
+seg('kmInit','init');seg('kmCtr','ctr');
+$('kmData').addEventListener('change',kmLoad);
+$('kmK').addEventListener('input',e=>{KM.k=+e.target.value;$('kmKv').textContent=KM.k;$('kmTrialOut').innerHTML='';kmStart()});
+$('kmStep').addEventListener('click',()=>{kmStop();kmStep()});
+$('kmRun').addEventListener('click',kmRun);
+$('kmNew').addEventListener('click',()=>{KM.seed++;kmStart()});
+$('kmTrials').addEventListener('click',kmTrials);
+$('kmCv').addEventListener('click',e=>{const r=$('kmCv').getBoundingClientRect(),[x,y]=KM.inv(e.clientX-r.left,e.clientY-r.top);if(x<0||x>1||y<0||y>DY)return;
+  KM.pts.push([x,y]);if(KM.asg)KM.asg.push(nearest([x,y],KM.C)[0]);if(KM.w)KM.w=KM.pts.map(p=>nearest(p,KM.C)[1]);if(KM.phase==='done')KM.phase='assign';kmDraw()});
+const kmRO=new ResizeObserver(()=>kmDraw());kmRO.observe($('kmCv'));kmRO.observe($('kmCost'));
+kmLoad();
+}
+</script>
+</body>
+</html>
